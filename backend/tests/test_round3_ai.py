@@ -402,3 +402,8 @@ def test_fallback_provider_answers_when_gemini_is_down():
     g._alternates = lambda *a, **k: []
     assert g._json("text", "sys", "p", {"type": "object"}) == {"ok": True}
     assert g.answered_by == g.fb_model
+
+
+def test_deep_health_checks_the_database(client):
+    r = client.get("/api/health?deep=1")
+    assert r.status_code == 200 and r.json["db"]["ok"] is True

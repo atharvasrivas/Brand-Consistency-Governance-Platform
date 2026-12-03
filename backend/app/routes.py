@@ -52,6 +52,14 @@ def _ctx_for(d):
 
 @bp.get("/health")
 def health():
+    if request.args.get("deep"):   # ?deep=1 also proves the database answers (a paused or unreachable store otherwise looks healthy)
+        t0 = time.monotonic()
+        try:
+            store().list("brand")
+            db = {"ok": True, "ms": int((time.monotonic() - t0) * 1000)}
+        except Exception:
+            db = {"ok": False, "ms": int((time.monotonic() - t0) * 1000)}
+        return jsonify({"ok": db["ok"], "db": db, "store": cfg().store}), (200 if db["ok"] else 503)
     return jsonify({"ok": True, "store": cfg().store, "auth": cfg().auth_mode, "ai": ai().enabled, "aiLevel": ai().status()["level"]})
 
 
