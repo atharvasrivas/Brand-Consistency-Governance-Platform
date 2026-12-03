@@ -226,7 +226,28 @@ def ai_status():
 def ai_diagnose():
     """Actively verify key, service, model, text and image with real (small) requests."""
     throttle(6, bucket="diagnose")
-    return jsonify(ai().diagnose())
+    t0 = time.monotonic()
+    try:
+        store().list("brand")
+        db = {"id": "database", "label": "Database responds", "ok": True, "detail": f"{cfg().store} answered", "status": None, "ms": int((time.monotonic() - t0) * 1000)}
+    except Exception:
+        db = {"id": "database", "label": "Database responds", "ok": False, "detail": "the store did not answer (a paused Supabase project looks like this)", "status": None, "ms": int((time.monotonic() - t0) * 1000)}
+    r = ai().diagnose()
+    stages = list(r["stages"]) + [db]
+    backup_ok = None
+    if ai().fb_key:
+        t1 = time.monotonic()
+        try:
+            out = ai()._fallback("Reply as JSON.", 'Return {"ok": true}', {"type": "object", "properties": {"ok": {"type": "boolean"}}}, None)
+            backup_ok = bool(out)
+            stages.append({"id": "backup", "label": f"Backup provider answers ({ai().fb_model})", "ok": backup_ok, "detail": "", "status": 200, "ms": int((time.monotonic() - t1) * 1000)})
+        except Exception as e:
+            backup_ok = False
+            stages.append({"id": "backup", "label": f"Backup provider answers ({ai().fb_model})", "ok": False, "detail": ai()._scrub(getattr(e, "message", "unreachable")), "status": getattr(e, "status", None), "ms": int((time.monotonic() - t1) * 1000)})
+    gem_ok = r.get("overall") in ("full", "text")
+    ai_ok = gem_ok or bool(backup_ok)
+    summary = "WORKING" if db["ok"] and ai_ok else "PROBLEM: database is not responding" if not db["ok"] else "PROBLEM: AI is not answering"
+    return jsonify({**r, "stages": stages, "summary": summary, "aiWorking": ai_ok, "databaseWorking": db["ok"]})
 
 
 # ----- review -----

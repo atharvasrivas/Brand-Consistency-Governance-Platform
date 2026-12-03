@@ -27,14 +27,14 @@ function ApiPill({ remote, role }) {
   const [tone, label] = (isVerified && LEVELS[st.level]) || [];
   const diag = async () => {
     setBusy(true);
-    try { const r = await apiFetch("POST", "/api/ai/diagnose", {}, { timeout: 90000 }); window.alert(`Overall: ${r.overall}\n` + (r.stages || []).map((v) => `${v.label}: ${v.ok ? "OK" : "FAILED"}${v.detail ? " – " + v.detail : ""}`).join("\n")); }
+    try { const r = await apiFetch("POST", "/api/ai/diagnose", {}, { timeout: 90000 }); window.alert(`${r.summary || "Overall: " + r.overall}\n` + (r.stages || []).map((v) => `${v.label}: ${v.ok ? "OK" : "FAILED"}${v.detail ? " – " + v.detail : ""}`).join("\n")); }
     catch (e) { window.alert(e.message); } finally { setBusy(false); load(); }
   };
   return (
     <>
       <span className="pill pill-ok" title="Connected to the server API">API connected</span>
       {isVerified && <span className={`pill pill-${tone}`} title="Real Gemini status: key, reachability, text and image analysis">{label}</span>}
-      {role === "owner" && /[?&]diag=1/.test(window.location.search) && <button className="btn ghost" disabled={busy} onClick={diag}>{busy ? "Testing…" : "Run diagnostics"}</button>}
+      {role === "owner" && <button className="btn ghost" disabled={busy} onClick={diag}>{busy ? "Testing…" : "Run diagnostics"}</button>}
     </>
   );
 }
